@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import Dataset
 
 from hyperspectral_detector.annotations import load_annotations
-from hyperspectral_detector.cube import load_hyperspectral_image
+from hyperspectral_detector.preprocessing import prepare_image
 
 class HyperspectralDetectionDataset(Dataset):
 
@@ -27,24 +27,30 @@ class HyperspectralDetectionDataset(Dataset):
         image_path = self.image_dir / f"{image_id}.png"
         annotation_path = self.annotation_dir / f"{image_id}.xml"
 
-        _, cube = load_hyperspectral_image(image_path)
-
-
-        image_tensor = torch.from_numpy(cube)
-        image_tensor = image_tensor.permute(2, 0, 1)
-        image_tensor = image_tensor.float()
+        image_tensor = prepare_image(image_path)
 
         annotations = load_annotations(annotation_path)
 
         boxes = []
         labels = []
 
+        channels, height, width = image_tensor.shape
+
         for annotation in annotations:
+
+            xmin = max(0, min(annotation["xmin"], width))
+            ymin = max(0, min(annotation["ymin"], height))
+            xmax = max(0, min(annotation["xmax"], width))
+            ymax = max(0, min(annotation["ymax"], height))
+
+            if xmax <= xmin or ymax <= ymin:
+                continue
+
             boxes.append([
-                annotation["xmin"],
-                annotation["ymin"],
-                annotation["xmax"],
-                annotation["ymax"]
+                xmin,
+                ymin,
+                xmax,
+                ymax
             ])
 
             labels.append(

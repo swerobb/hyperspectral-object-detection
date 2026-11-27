@@ -74,9 +74,24 @@ dataset = HyperspectralDetectionDataset(
     class_to_id=class_to_id
 )
 
-#Reorganizes the image tensors and target dictionaries
+val_dataset = HyperspectralDetectionDataset(
+    image_dir=image_dir,
+    annotation_dir=annotation_dir,
+    image_ids=splits["val"],
+    class_to_id=class_to_id
+)
+
+test_dataset = HyperspectralDetectionDataset(
+    image_dir=image_dir,
+    annotation_dir=annotation_dir,
+    image_ids=splits["test"],
+    class_to_id=class_to_id
+)
+
+# Reorganizes the image tensors and target dictionaries
 def collate_fn(batch):
     return tuple(zip(*batch))
+
 
 loader = DataLoader(
     dataset,
@@ -84,19 +99,109 @@ loader = DataLoader(
     shuffle=True,
     collate_fn=collate_fn
 )
-print("Number of batches:", len(loader))
 
-batch_iterator = iter(loader)
-images, targets = next(batch_iterator)
+val_loader = DataLoader(
+    val_dataset,
+    batch_size=4,
+    shuffle=False,
+    collate_fn=collate_fn
+)
 
-print("Images in batch:", len(images))
-print("Targets in batch:", len(targets))
+test_loader = DataLoader(
+    test_dataset,
+    batch_size=4,
+    shuffle=False,
+    collate_fn=collate_fn
+)
+print("Training images:", len(dataset))
+print("Validation images:", len(val_dataset))
+print("Testing images:", len(test_dataset))
 
-for image, target in zip(images, targets):
-    print("Image shape:", image.shape)
-    print("Minimum pixel value:", image.min())
-    print("Maximum pixel value:", image.max())
-    print("Boxes:", target["boxes"])
-    print("Labels:", target["labels"])
-    print()
+print("Training batches:", len(loader))
+print("Validation batches:", len(val_loader))
+print("Testing batches:", len(test_loader))
 
+val_images, val_targets = next(iter(val_loader))
+
+print("Validation images in batch:", len(val_images))
+print("Validation targets in batch:", len(val_targets))
+print("Validation image shape:", val_images[0].shape)
+
+test_images, test_targets = next(iter(test_loader))
+print("Testing images in batch:", len(test_images))
+print("Testing targets in batch:", len(test_targets))
+print("Test image shape:", test_images[0].shape)
+
+global_min = float("inf")
+global_max = float("-inf")
+images_processed = 0
+
+total_boxes = 0
+invalid_boxes = 0
+
+#Target validation counters
+invalid_labels = 0
+mismatched_targets = 0
+empty_targets = 0
+
+for images, targets in loader:
+    for image, target in zip(images, targets):
+
+        # Pixel range inspection
+        global_min = min(global_min, image.min().item())
+        global_max = max(global_max, image.max().item())
+
+        # Extract image dimensions
+        channels, height, width = image.shape
+
+        # NEW: Extract boxes and labels
+        boxes = target["boxes"]
+        labels = target["labels"]
+
+        # NEW: Check that every box has a corresponding label
+        if len(boxes) != len(labels):
+            mismatched_targets += 1
+
+        # NEW: Count images without bounding boxes
+        if len(boxes) == 0:
+            empty_targets += 1
+
+        # NEW: Validate class IDs
+        for label in labels:
+            if label.item() < 1 or label.item() > 18:
+                invalid_labels += 1
+
+        # Bounding box validation
+        for box in boxes:
+            xmin, ymin, xmax, ymax = box.tolist()
+
+            total_boxes += 1
+
+            if (
+                xmin < 0
+                or ymin < 0
+                or xmax > width
+                or ymax > height
+                or xmax <= xmin
+                or ymax <= ymin
+            ):
+                invalid_boxes += 1
+                print("Invalid box:", box)
+                print("Image dimensions:", height, width)
+
+        # Progress tracking
+        images_processed += 1
+
+        if images_processed % 100 == 0:
+            print("Images processed:", images_processed)
+
+print("Total images processed:", images_processed)
+print("Training dataset minimum:", global_min)
+print("Training dataset maximum:", global_max)
+print("Total bounding boxes:", total_boxes)
+print("Invalid bounding boxes:", invalid_boxes)
+
+#Target validation results
+print("Invalid class labels:", invalid_labels)
+print("Mismatched targets:", mismatched_targets)
+print("Empty targets:", empty_targets)

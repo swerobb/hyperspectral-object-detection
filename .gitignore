@@ -19,3 +19,7 @@ __pycache__/
 
 # Test/cache files
 .pytest_cache/
+
+#saved model weights
+*.pth
+*.pt
