@@ -1,9 +1,56 @@
 
 # Hyperspectral Object Detection
+# Hyperspectral Object Detection
 
-A deep learning-based object detection system for hyperspectral imagery using 16-channel spectral data. The system integrates hyperspectral image reconstruction, dataset processing, model training, evaluation, inference, and detection visualization.
+Exploring object detection beyond conventional RGB imagery
+using 16-channel spectral data and deep learning.
 
 ## Overview
+
+### What is Hyperspectral Imaging?
+
+While conventional cameras capture three color channels
+(red, green, and blue), hyperspectral imaging captures light
+across numerous narrow spectral bands, revealing information
+about objects and materials beyond their visible appearance.
+
+<p align="center">
+  <img src="assets/hyperspectral_overview.png" width="100%" alt="Hyperspectral imaging comparison">
+</p>
+
+*AI-generated educational illustration.*
+
+### Why Hyperspectral Object Detection?
+
+Two objects may appear identical in a conventional photograph
+but exhibit different spectral signatures. These differences
+can provide additional information for object detection
+and material discrimination.
+
+<table>
+  <tr>
+    <td width="50%">
+      <h2>16</h2>
+      Spectral channels
+    </td>
+    <td width="50%">
+      <h2>2,998</h2>
+      Labeled images
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <h2>18</h2>
+      Object categories
+    </td>
+    <td width="50%">
+      <h2>Faster R-CNN</h2>
+      Detection architecture
+    </td>
+  </tr>
+</table>
+
+
 
 Unlike conventional RGB imagery, hyperspectral imagery captures information across multiple spectral bands. This project investigates the use of spectral information for object detection by adapting a pretrained Faster R-CNN architecture to process 16-channel hyperspectral images.
 
@@ -38,33 +85,72 @@ The labeled dataset contains 2,998 matched image-annotation pairs across 18 obje
 
 Dataset splitting uses a fixed random seed of 42 to ensure reproducibility.
 
+
 ## Model Architecture
 
-The detection system uses a pretrained Faster R-CNN model with a ResNet-50 backbone and Feature Pyramid Network (FPN).
+The system adapts a pretrained Faster R-CNN with a ResNet-50
+backbone and Feature Pyramid Network (FPN) to process
+16-channel hyperspectral imagery.
 
-The original architecture has been adapted for hyperspectral object detection through the following modifications:
+<p align="center">
+  <img src="assets/model_architecture.png" width="100%" alt="Faster R-CNN model architecture">
+</p>
 
-- Replacement of the original three-channel input convolution with a 16-channel convolution
-- Adaptation of pretrained convolutional weights
-- Replacement of the classification and bounding box prediction layers
-- Support for 18 object classes and one background class
-- Hyperspectral-specific input preprocessing and normalization
+*AI-generated architectural illustration.*
+
+### Architectural Modifications
+
+| Component | Modification |
+|---|---|
+| Input layer | Expanded from 3 to 16 channels |
+| Convolutional weights | Adapted pretrained RGB weights |
+| Prediction layers | Customized classification and bounding box prediction |
+| Classification | 18 object classes and one background class |
+| Preprocessing | Adapted for spectral input normalization |
+
 
 ## Processing Pipeline
 
-```text
-Raw Hyperspectral Image
-          |
-Spectral Cube Reconstruction
-          |
-Tensor Conversion and Normalization
-          |
-Faster R-CNN
-          |
-Bounding Boxes, Class Labels, Confidence Scores
-          |
-Evaluation and Visualization
-```
+From raw sensor measurements to object detection, the system
+transforms spectral data into model inputs and detection outputs.
+
+<p align="center">
+  <img src="assets/processing_pipeline.png" width="100%" alt="Hyperspectral object detection pipeline">
+</p>
+
+*AI-generated pipeline illustration.*
+
+
+
+## Hyperspectral Image Processing
+
+The following AI-generated illustrations demonstrate the
+conceptual stages of the hyperspectral processing pipeline.
+
+### Raw Sensor Mosaic
+
+The original VIS sensor format arranges spectral measurements
+in a repeating 4 × 4 mosaic pattern.
+
+![Illustrative raw sensor mosaic](assets/raw_mosaic.png)
+
+### Spectral Cube Reconstruction
+
+The reconstruction process converts a raw sensor mosaic into
+a 16-channel hyperspectral cube, with each channel representing
+a different spectral band.
+
+![Illustrative 16-channel hyperspectral cube](assets/spectral_bands.png)
+
+### Ground-Truth Annotation
+
+The annotation processing pipeline extracts object class labels
+and bounding box coordinates from XML files.
+
+![Illustrative bounding box annotation](assets/ground_truth.png)
+
+The bounding box above is illustrative and does not represent
+an actual dataset annotation or model-generated prediction.
 
 ## Technologies
 
@@ -194,12 +280,21 @@ Run the automated test suite:
 python -m pytest -v
 ```
 
+
 ## Project Structure
 
 ```text
 hyperspectral-object-detection/
+├── assets/
+│   ├── ground_truth.png
+│   ├── hyperspectral_overview.png
+│   ├── model_architecture.png
+│   ├── processing_pipeline.png
+│   ├── raw_mosaic.png
+│   └── spectral_bands.png
 ├── src/
 │   └── hyperspectral_detector/
+│       ├── __init__.py
 │       ├── annotations.py
 │       ├── config.py
 │       ├── cube.py
@@ -216,6 +311,7 @@ hyperspectral-object-detection/
 │   └── test_splits.py
 ├── create_splits.py
 ├── dataset_summary.py
+├── generate_examples.py
 ├── inspect_image.py
 ├── inspect_model.py
 ├── inspect_pytorch_dataset.py
