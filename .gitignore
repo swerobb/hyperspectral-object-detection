@@ -20,6 +20,11 @@ __pycache__/
 # Test/cache files
 .pytest_cache/
 
-#saved model weights
+# Saved model weights and checkpoints
 *.pth
 *.pt
+
+# Generated experiment artifacts
+/experiments/
+/training_history.csv
+/training_progress.png
